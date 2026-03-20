@@ -86,6 +86,29 @@ python3 task2/process_docs.py
 python3 task3/index_and_search.py --words человек жизнь бог
 ```
 
-## task4-task5
+## task4
 
+скрипт: `task4/tfidf_tables.py`
+
+что делает:
+- читает документы из `task2/data/docs_processed`.
+- считает `tf` для терминов в каждом документе.
+- считает `idf` по всей коллекции.
+- считает `tf-idf`.
+- сохраняет таблицы в `task4/data/tf.csv`, `task4/data/idf.csv`, `task4/data/tf_idf.csv`.
+- выводит в консоль компактный предпросмотр таблиц (первые строки).
+
+основные функции:
+- `load_docs` - загрузка токенов документов.
+- `compute_tf_idf` - расчет `tf`, `idf`, `tf-idf`.
+- `save_tf` / `save_idf` / `save_tfidf` - сохранение таблиц.
+- `print_preview` - удобный консольный просмотр.
+
+пример запуска:
+
+```bash
+python3 task4/tfidf_tables.py
+```
+
+## task5
 
