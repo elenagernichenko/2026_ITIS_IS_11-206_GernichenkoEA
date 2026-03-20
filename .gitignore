@@ -1,0 +1,13 @@
+# виртуальное окружение
+.venv/
+venv/
+
+# кэш и служебные файлы python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# системные файлы
+.DS_Store
