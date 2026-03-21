@@ -22,7 +22,7 @@ pip install -r requirements.txt
 
 что делает:
 - принимает несколько стартовых `url` из аргументов командной строки.
-- обходит ссылки по этим сайтам, пока не соберет минимум `100` страниц.
+- обходит ссылки по этим сайтам, пока не соберет минимум `300` страниц (лимит настраивается через `--limit`).
 - сохраняет только страницы с текстом от `1000` слов.
 - пишет каждую страницу в `task1/data/docs/doc_XXXX.txt`.
 - пишет соответствие `номер -> ссылка` в `task1/data/index.txt`.
@@ -38,7 +38,8 @@ pip install -r requirements.txt
 ```bash
 python3 task1/crawler.py \
   http://az.lib.ru/ \
-  http://az.lib.ru/t/tolstoj_lew_nikolaewich/
+  http://az.lib.ru/t/tolstoj_lew_nikolaewich/ \
+  http://az.lib.ru/rating/top100/
 ```
 
 ## task2

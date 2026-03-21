@@ -105,7 +105,7 @@ def main() -> None:
     # читаем аргументы командной строки
     parser = argparse.ArgumentParser(description="Скачивание 100+ русскоязычных страниц в текстовые файлы")
     parser.add_argument("urls", nargs="+", help="несколько стартовых url")
-    parser.add_argument("--limit", type=int, default=100, help="сколько документов сохранить")
+    parser.add_argument("--limit", type=int, default=300, help="сколько документов сохранить")
     parser.add_argument("--min-words", type=int, default=1000, help="минимум слов в документе")
     parser.add_argument("--timeout", type=int, default=12, help="таймаут запроса в секундах")
     parser.add_argument("--out", default=os.path.join("task1", "data"), help="папка для index.txt и docs")
