@@ -67,14 +67,31 @@ def search(query: str, idf: dict[str, float], vectors: dict[int, dict[str, float
     return sorted(scores, key=lambda x: (-x[1], x[0]))[:top_k]
 
 
-def run_examples(words: tuple[str, str, str], idf: dict[str, float], vectors: dict[int, dict[str, float]], norms: dict[int, float], top_k: int) -> None:
-    # запускаем 7 обязательных комбинаций запросов из задания
+def format_table(queries: list[str], results: dict[str, list[tuple[int, float]]], top_k: int) -> str:
+    # собираем сводную таблицу в строку
+    col_w = 18
+    query_w = max(len(q) for q in queries) + 2
+    lines = [f"{'запрос':<{query_w}}" + "".join(f"{'#'+str(i+1):>{col_w}}" for i in range(top_k))]
+    lines.append("-" * len(lines[0]))
+    for q in queries:
+        cells = [f"doc_{d} ({s:.4f})" for d, s in results[q]]
+        row = f"{q:<{query_w}}" + "".join(f"{c:>{col_w}}" for c in cells)
+        if len(cells) < top_k:
+            row += "".join(f"{'—':>{col_w}}" for _ in range(top_k - len(cells)))
+        lines.append(row)
+    return "\n".join(lines)
+
+
+def run_examples(words: tuple[str, str, str], idf: dict[str, float], vectors: dict[int, dict[str, float]], norms: dict[int, float], top_k: int, out_path: str) -> str:
+    # запускаем 7 обязательных комбинаций запросов и сохраняем сводную таблицу
     w1, w2, w3 = words
     queries = [w1, w2, w3, f"{w1} {w2}", f"{w1} {w3}", f"{w2} {w3}", f"{w1} {w2} {w3}"]
-    print("примеры поиска:")
-    for q in queries:
-        result = ", ".join(f"{doc}:{score:.6f}" for doc, score in search(q, idf, vectors, norms, top_k))
-        print(f"{q} -> [{result}]")
+    results = {q: search(q, idf, vectors, norms, top_k) for q in queries}
+    table = format_table(queries, results, top_k)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(table + "\n")
+    return table
 
 
 def main() -> None:
@@ -84,6 +101,7 @@ def main() -> None:
     parser.add_argument("--query", default="", help="поисковый запрос")
     parser.add_argument("--words", nargs=3, default=["луна", "княгиня", "учитель"], help="три слова для примеров")
     parser.add_argument("--top", type=int, default=10, help="сколько документов выводить")
+    parser.add_argument("--out", default=os.path.join("task5", "data", "results.txt"), help="файл для сохранения таблицы")
     args = parser.parse_args()
 
     # строим индекс из обработанных документов
@@ -91,10 +109,14 @@ def main() -> None:
     vectors, idf, norms = build_index(docs)
     print(f"загружено: {len(docs)} документов, {len(idf)} терминов")
 
+    words = tuple(w.lower() for w in args.words)
     if args.query:
-        result = ", ".join(f"{doc}:{score:.6f}" for doc, score in search(args.query, idf, vectors, norms, args.top))
-        print(f"запрос: {args.query} -> [{result}]")
-    run_examples(tuple(w.lower() for w in args.words), idf, vectors, norms, args.top)
+        queries = [args.query]
+        results = {args.query: search(args.query, idf, vectors, norms, args.top)}
+        print(f"\n{format_table(queries, results, args.top)}")
+    table = run_examples(words, idf, vectors, norms, args.top, args.out)
+    print(f"\n{table}")
+    print(f"\nсохранено: {os.path.abspath(args.out)}")
 
 
 if __name__ == "__main__":
