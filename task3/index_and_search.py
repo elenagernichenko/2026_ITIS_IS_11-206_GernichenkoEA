@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import random
 import re
 from collections import defaultdict
 
@@ -81,6 +82,15 @@ def eval_query(query: str, index: dict[str, set[int]], all_docs: set[int]) -> li
     return sorted(values[-1] if values else [])
 
 
+def pick_words(index: dict[str, set[int]], all_docs: set[int], count: int = 3, min_len: int = 4) -> list[str]:
+    # выбираем слова, которые встречаются в 10-50% документов (не слишком редкие, не слишком частые)
+    n = len(all_docs) or 1
+    candidates = [t for t, docs in index.items() if len(t) >= min_len and n * 0.1 <= len(docs) <= n * 0.5]
+    random.seed(42)
+    random.shuffle(candidates)
+    return candidates[:count]
+
+
 def run_examples(index: dict[str, set[int]], all_docs: set[int], words: tuple[str, str, str]) -> None:
     # запускаем 5 обязательных примеров с одинаковыми словами
     w1, w2, w3 = words
@@ -102,7 +112,7 @@ def main() -> None:
     parser.add_argument("--docs", default=os.path.join("task2", "data", "docs_processed"), help="папка обработанных документов")
     parser.add_argument("--index", default=os.path.join("task3", "data", "inverted_index.txt"), help="файл для индекса")
     parser.add_argument("--query", default="", help="булев запрос для поиска")
-    parser.add_argument("--words", nargs=3, default=["человек", "жизнь", "бог"], help="три слова для 5 примеров")
+    parser.add_argument("--words", nargs=3, default=None, help="три слова для 5 примеров (если не указаны — выбираются автоматически из индекса)")
     args = parser.parse_args()
 
     # строим и сохраняем индекс
@@ -113,10 +123,14 @@ def main() -> None:
     print(f"индекс сохранен: {os.path.abspath(args.index)}")
     print(f"терминов: {len(index)}, документов: {len(all_docs)}")
 
+    # выбираем слова: из аргументов или автоматически из индекса
+    words = [w.lower() for w in args.words] if args.words else pick_words(index, all_docs)
+    print(f"слова для примеров: {words}")
+
     # печатаем результат для пользовательского запроса и примеров
     if args.query:
         print(f"запрос: {args.query} -> {eval_query(args.query, index, all_docs)}")
-    run_examples(index, all_docs, tuple(w.lower() for w in args.words))
+    run_examples(index, all_docs, tuple(words))
 
 
 if __name__ == "__main__":
