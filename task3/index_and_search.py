@@ -82,13 +82,16 @@ def eval_query(query: str, index: dict[str, set[int]], all_docs: set[int]) -> li
     return sorted(values[-1] if values else [])
 
 
-def pick_words(index: dict[str, set[int]], all_docs: set[int], count: int = 3, min_len: int = 4) -> list[str]:
-    # выбираем слова, которые встречаются в 10-50% документов (не слишком редкие, не слишком частые)
-    n = len(all_docs) or 1
-    candidates = [t for t, docs in index.items() if len(t) >= min_len and n * 0.1 <= len(docs) <= n * 0.5]
+def pick_words(docs: dict[int, set[str]], index: dict[str, set[int]], count: int = 3, min_len: int = 4) -> list[str]:
+    # берём слова из реального документа, которые встречаются в 10-50% корпуса
+    n = len(docs) or 1
     random.seed(42)
-    random.shuffle(candidates)
-    return candidates[:count]
+    for doc_id in sorted(docs):
+        candidates = [t for t in docs[doc_id] if len(t) >= min_len and n * 0.1 <= len(index.get(t, set())) <= n * 0.5]
+        if len(candidates) >= count:
+            random.shuffle(candidates)
+            return candidates[:count]
+    return []
 
 
 def run_examples(index: dict[str, set[int]], all_docs: set[int], words: tuple[str, str, str]) -> None:
@@ -124,7 +127,7 @@ def main() -> None:
     print(f"терминов: {len(index)}, документов: {len(all_docs)}")
 
     # выбираем слова: из аргументов или автоматически из индекса
-    words = [w.lower() for w in args.words] if args.words else pick_words(index, all_docs)
+    words = [w.lower() for w in args.words] if args.words else pick_words(docs, index)
     print(f"слова для примеров: {words}")
 
     # печатаем результат для пользовательского запроса и примеров

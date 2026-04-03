@@ -69,31 +69,39 @@ def search(query: str, idf: dict[str, float], vectors: dict[int, dict[str, float
 
 
 def format_table(queries: list[str], results: dict[str, list[tuple[int, float]]], top_k: int) -> str:
-    # собираем сводную таблицу в строку
-    col_w = 18
-    query_w = max(len(q) for q in queries) + 2
-    lines = [f"{'запрос':<{query_w}}" + "".join(f"{'#'+str(i+1):>{col_w}}" for i in range(top_k))]
-    lines.append("-" * len(lines[0]))
-    for q in queries:
-        cells = [f"doc_{d} ({s:.4f})" for d, s in results[q]]
-        row = f"{q:<{query_w}}" + "".join(f"{c:>{col_w}}" for c in cells)
-        if len(cells) < top_k:
-            row += "".join(f"{'—':>{col_w}}" for _ in range(top_k - len(cells)))
+    # сводная таблица: строки — позиции, для каждого запроса два столбца (документ, сходство)
+    dw, sw = 8, 10
+    header = f"{'#':<4}" + "".join(f"  {q + ' doc':<{dw}}{q + ' sim':>{sw}}" for q in queries)
+    lines = [header, "-" * len(header)]
+    for i in range(top_k):
+        row = f"{i+1:<4}"
+        for q in queries:
+            if i < len(results[q]):
+                d, s = results[q][i]
+                row += f"  {d:<{dw}}{s:>{sw}.6f}"
+            else:
+                row += f"  {'':.<{dw}}{'':>{sw}}"
         lines.append(row)
     return "\n".join(lines)
 
 
 def save_csv(queries: list[str], results: dict[str, list[tuple[int, float]]], top_k: int, path: str) -> None:
-    # сохраняем результаты в csv: запрос, #1, #2, ...
+    # csv: строки — позиции, для каждого запроса пара столбцов (документ, сходство)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["запрос"] + [f"#{i+1}" for i in range(top_k)])
+        header = ["#"]
         for q in queries:
-            row = [q]
-            for d, s in results[q]:
-                row.append(f"doc_{d} ({s:.6f})")
-            row += [""] * (top_k - len(results[q]))
+            header += [f"{q} документ", f"{q} сходство"]
+        writer.writerow(header)
+        for i in range(top_k):
+            row = [i + 1]
+            for q in queries:
+                if i < len(results[q]):
+                    d, s = results[q][i]
+                    row += [d, f"{s:.6f}"]
+                else:
+                    row += ["", ""]
             writer.writerow(row)
 
 

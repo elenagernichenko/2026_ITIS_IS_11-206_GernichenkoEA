@@ -37,9 +37,8 @@ pip install -r requirements.txt
 
 ```bash
 python3 task1/crawler.py \
-  http://az.lib.ru/ \
-  http://az.lib.ru/t/tolstoj_lew_nikolaewich/ \
-  http://az.lib.ru/rating/top100/
+  https://habr.com/ru/articles/ \
+  https://habr.com/ru/articles/top/
 ```
 
 ## task2

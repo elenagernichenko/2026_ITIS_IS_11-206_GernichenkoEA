@@ -35,11 +35,6 @@ def compute_tf_idf(docs: dict[int, list[str]]) -> tuple[dict[tuple[int, str], fl
     return tf, idf, dict(df)
 
 
-def top_terms(df: dict[str, int], n_docs: int, n: int) -> list[str]:
-    # берём n самых частых терминов, исключая те, что встречаются во всех документах (idf=0)
-    useful = {t: freq for t, freq in df.items() if freq < n_docs}
-    return [t for t, _ in sorted(useful.items(), key=lambda x: -x[1])[:n]]
-
 
 def save_matrix(path: str, data: dict[tuple[int, str], float], doc_ids: list[int], terms: list[str]) -> None:
     # сохраняем прямоугольную таблицу: строки — документы, столбцы — термины
@@ -86,7 +81,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="расчет tf, idf и tf-idf")
     parser.add_argument("--docs", default=os.path.join("task2", "data", "docs_processed"), help="папка с обработанными документами")
     parser.add_argument("--out", default=os.path.join("task4", "data"), help="папка для таблиц")
-    parser.add_argument("--top-n", type=int, default=200, help="сколько самых частых терминов включить в таблицы")
     args = parser.parse_args()
 
     # считаем метрики
@@ -94,9 +88,10 @@ def main() -> None:
     docs = load_docs(args.docs)
     tf, idf, df = compute_tf_idf(docs)
     doc_ids = sorted(docs)
-    terms = top_terms(df, len(doc_ids), args.top_n)
+    # все термины с ненулевым idf, отсортированные по частоте
+    terms = [t for t, _ in sorted(((t, f) for t, f in df.items() if f < len(doc_ids)), key=lambda x: -x[1])]
     tf_idf = {(d, t): tf[(d, t)] * idf[t] for d in doc_ids for t in terms if (d, t) in tf}
-    print(f"топ-{len(terms)} терминов из {len(idf)} (по частоте в документах)")
+    print(f"терминов: {len(terms)} из {len(idf)} (исключены встречающиеся во всех документах)")
 
     # сохраняем прямоугольные csv
     tf_path = os.path.join(args.out, "tf.csv")
