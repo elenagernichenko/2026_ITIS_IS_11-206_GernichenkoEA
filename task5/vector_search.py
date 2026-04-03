@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 import os
 import re
@@ -82,16 +83,27 @@ def format_table(queries: list[str], results: dict[str, list[tuple[int, float]]]
     return "\n".join(lines)
 
 
+def save_csv(queries: list[str], results: dict[str, list[tuple[int, float]]], top_k: int, path: str) -> None:
+    # сохраняем результаты в csv: запрос, #1, #2, ...
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["запрос"] + [f"#{i+1}" for i in range(top_k)])
+        for q in queries:
+            row = [q]
+            for d, s in results[q]:
+                row.append(f"doc_{d} ({s:.6f})")
+            row += [""] * (top_k - len(results[q]))
+            writer.writerow(row)
+
+
 def run_examples(words: tuple[str, str, str], idf: dict[str, float], vectors: dict[int, dict[str, float]], norms: dict[int, float], top_k: int, out_path: str) -> str:
-    # запускаем 7 обязательных комбинаций запросов и сохраняем сводную таблицу
+    # запускаем 7 обязательных комбинаций запросов и сохраняем csv
     w1, w2, w3 = words
     queries = [w1, w2, w3, f"{w1} {w2}", f"{w1} {w3}", f"{w2} {w3}", f"{w1} {w2} {w3}"]
     results = {q: search(q, idf, vectors, norms, top_k) for q in queries}
-    table = format_table(queries, results, top_k)
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write(table + "\n")
-    return table
+    save_csv(queries, results, top_k, out_path)
+    return format_table(queries, results, top_k)
 
 
 def main() -> None:
@@ -101,7 +113,7 @@ def main() -> None:
     parser.add_argument("--query", default="", help="поисковый запрос")
     parser.add_argument("--words", nargs=3, default=["луна", "княгиня", "учитель"], help="три слова для примеров")
     parser.add_argument("--top", type=int, default=10, help="сколько документов выводить")
-    parser.add_argument("--out", default=os.path.join("task5", "data", "results.txt"), help="файл для сохранения таблицы")
+    parser.add_argument("--out", default=os.path.join("task5", "data", "results.csv"), help="файл для сохранения таблицы")
     args = parser.parse_args()
 
     # строим индекс из обработанных документов
