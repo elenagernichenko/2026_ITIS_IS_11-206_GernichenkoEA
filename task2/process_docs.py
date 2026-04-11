@@ -1,11 +1,12 @@
-import argparse
-import os
-import re
+import argparse  # аргументы командной строки (--input, --output)
+import os  # папки и файлы
+import re  # выделение русских слов из текста
 
-from pymorphy3 import MorphAnalyzer
+from pymorphy3 import MorphAnalyzer  # морфологический анализатор: слово → нормальная форма; замена — pymorphy2, mystem и т.п.
 
 
-# задаем минимальный набор русских стоп-слов
+# стоп-слова: «пустые» служебные слова (и, в, не…), их убираем из индекса.
+# набор фиксированный в коде; можно расширить или подключить готовый список из файла.
 STOP_WORDS = {
     "и", "в", "во", "не", "что", "он", "на", "я", "с", "со", "как", "а", "то", "все", "она",
     "так", "его", "но", "да", "ты", "к", "у", "же", "вы", "за", "бы", "по", "только", "ее",
@@ -25,41 +26,45 @@ STOP_WORDS = {
 
 
 def process_text(text: str, morph: MorphAnalyzer, cache: dict[str, str]) -> str:
-    # выделяем русские слова и приводим к нижнему регистру
-    tokens = re.findall(r"[а-яё]+", text.lower())
-    # лемматизируем и отбрасываем стоп-слова
+    # зачем: превратить один документ в цепочку нормальных форм слов для поиска.
+    # что делает: токены → леммы через pymorphy3, выкидывает стоп-слова, кэширует разбор.
+    # вызывается: из run() при записи каждого выходного файла.
+    tokens = re.findall(r"[а-яё]+", text.lower())  # только кириллица, нижний регистр; можно ослабить regex
+    # для каждого токена: взять нормальную форму из кэша или посчитать один раз и запомнить
     lemmas = [cache.setdefault(token, morph.parse(token)[0].normal_form) for token in tokens if token not in STOP_WORDS]
-    return " ".join(lemma for lemma in lemmas if lemma not in STOP_WORDS)
+    return " ".join(lemma for lemma in lemmas if lemma not in STOP_WORDS)  # лемма тоже может совпасть со стоп-словом — отфильтровать
 
 
 def run(input_dir: str, output_dir: str) -> int:
-    # создаем каталог для обработанных файлов
-    os.makedirs(output_dir, exist_ok=True)
-    morph = MorphAnalyzer()
-    cache: dict[str, str] = {}
-    saved = 0
-    # обрабатываем все txt-файлы из входной папки
-    for name in sorted(os.listdir(input_dir)):
-        if not name.endswith(".txt"):
+    # зачем: пакетно обработать все скачанные тексты из задания 1.
+    # что делает: обходит папку, для каждого .txt читает, process_text, пишет результат.
+    # вызывается: из main() после parse_args().
+    os.makedirs(output_dir, exist_ok=True)  # выходная папка должна существовать
+    morph = MorphAnalyzer()  # один анализатор на всю пачку файлов (дорого создавать заново)
+    cache: dict[str, str] = {}  # слово → лемма: ускорение, одно и то же слово не парсим повторно
+    saved = 0  # счётчик обработанных файлов
+    for name in sorted(os.listdir(input_dir)):  # имена в алфавитном порядке — стабильный порядок doc_id
+        if not name.endswith(".txt"):  # пропускаем не-тексты
             continue
-        in_path = os.path.join(input_dir, name)
-        out_path = os.path.join(output_dir, name)
+        in_path = os.path.join(input_dir, name)  # полный путь к исходнику
+        out_path = os.path.join(output_dir, name)  # то же имя файла в выходной папке
         with open(in_path, "r", encoding="utf-8") as f:
-            text = f.read()
+            text = f.read()  # весь документ в память (для очень больших файлов можно читать по частям)
         with open(out_path, "w", encoding="utf-8") as f:
-            f.write(process_text(text, morph, cache) + "\n")
-        saved += 1
-    return saved
+            f.write(process_text(text, morph, cache) + "\n")  # записываем леммы через пробел
+        saved += 1  # один файл обработан
+    return saved  # сколько файлов записали
 
 
 def main() -> None:
-    # читаем аргументы командной строки
+    # зачем: запуск скрипта из командной строки с путями input/output.
+    # что делает: argparse, вызов run(), печать числа файлов.
+    # вызывается: из if __name__ == "__main__".
     parser = argparse.ArgumentParser(description="токенизация, лемматизация и удаление стоп-слов")
     parser.add_argument("--input", default=os.path.join("task1", "data", "docs"), help="папка с исходными txt")
     parser.add_argument("--output", default=os.path.join("task2", "data", "docs_processed"), help="папка для результата")
     args = parser.parse_args()
-    # запускаем обработку и печатаем итог
-    count = run(args.input, args.output)
+    count = run(args.input, args.output)  # вся работа здесь
     print(f"обработано документов: {count}")
     print(f"файлы: {os.path.abspath(args.output)}")
 
